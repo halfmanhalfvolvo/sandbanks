@@ -36,6 +36,18 @@ header{padding-top:calc(env(safe-area-inset-top) + 18px)}
 .top small{display:block;font:500 14px Inter,sans-serif;color:var(--soft);margin-top:2px}
 .icon{width:44px;height:44px;border-radius:22px;border:1px solid #ffffff33;background:none;display:grid;place-items:center}
 .icon svg{width:20px;height:20px}
+.pill{height:44px;padding:0 16px;border-radius:22px;border:1px solid #ffffff33;background:none;font-weight:600;font-size:15px;white-space:nowrap}
+button{touch-action:manipulation}
+#sheet{position:fixed;inset:0;background:#000000a6;display:flex;align-items:flex-end;justify-content:center;z-index:10}
+#sheet[hidden]{display:none}
+#sheet>div{background:var(--well);width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:20px 20px calc(env(safe-area-inset-bottom) + 20px)}
+#sheet h2{margin:0 0 4px}
+#sheet p{margin:0 0 14px;color:var(--soft);font-size:15px}
+.opts{display:grid;gap:8px;margin-bottom:16px}
+.opts button{display:flex;justify-content:space-between;align-items:center;height:48px;padding:0 16px;border-radius:12px;border:1px solid #ffffff26;background:none;font-size:16px;text-align:left}
+.opts button[aria-checked=true]{border-color:var(--aqua);color:var(--aqua);font-weight:600}
+.opts button[aria-checked=true]::after{content:"✓"}
+#done{width:100%;height:48px;border-radius:24px;border:0;background:var(--ink);color:var(--bg);font-weight:600;font-size:16px}
 .spin svg{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin:22px 0 6px}
 .lbl{font-size:15px;color:var(--soft)}
@@ -48,7 +60,7 @@ header{padding-top:calc(env(safe-area-inset-top) + 18px)}
 <header class="wrap">
   <div class="top">
     <h1>Sandbanks<small id="upd">Poole · loading…</small></h1>
-    <button class="icon" id="units" aria-label="Change units"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h11M4 17h7M18 4v6M15 7h6M14 17h7"/></svg></button>
+    <button class="pill" id="units" aria-haspopup="dialog" aria-label="Units">m · mph</button>
     <button class="icon" id="again" aria-label="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5"/></svg></button>
   </div>
   <div class="hero">
@@ -109,6 +121,12 @@ footer a{color:var(--soft)}
   <div class="head"><span>Time</span><span>Wind · gusts</span><span>Swell</span></div>
   <div id="rows"></div>
 </section>
+<div id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheetT"><div>
+  <h2 id="sheetT">Units</h2>
+  <p>Wave and tide heights, and wind speed.</p>
+  <div class="opts" id="opts" role="radiogroup"></div>
+  <button id="done">Done</button>
+</div></div>
 <footer class="wrap">Forecast from <a href="https://open-meteo.com/">Open-Meteo</a> marine and weather models, updated every 30 minutes while open. Tides are modelled sea level against mean sea level, not official Admiralty predictions: check the official tables before relying on exact times.</footer>
 
 <script>
@@ -132,7 +150,7 @@ const arrow=d=>d==null?"":`<svg class="arrow" viewBox="0 0 24 24" style="transfo
 let D=null,day=0,busy=false;
 
 async function load(){
-  if(busy)return;busy=true;$("again").classList.add("spin");$("msg").textContent="";
+  if(busy)return;busy=true;$("again").classList.add("spin");$("msg").textContent="";$("upd").textContent="Poole · updating…";
   try{
     const [mr,wr]=await Promise.all([fetch(MARINE),fetch(WIND)]);
     if(!mr.ok||!wr.ok)throw new Error("The forecast service answered "+(mr.ok?wr.status:mr.status));
@@ -154,7 +172,7 @@ async function load(){
     render();
   }catch(e){
     $("msg").textContent=(D?"Couldn't refresh: ":"Couldn't load the forecast: ")+e.message+". Showing "+(D?"the last forecast.":"nothing yet.");
-    if(D)render();
+    if(D)render();else $("upd").textContent="Poole";
   }finally{busy=false;$("again").classList.remove("spin")}
 }
 
@@ -200,7 +218,15 @@ function pick(d){day=d;$("t0").setAttribute("aria-pressed",d===0);$("t1").setAtt
 $("t0").addEventListener("click",()=>pick(0));
 $("t1").addEventListener("click",()=>pick(1));
 $("again").addEventListener("click",load);
-$("units").addEventListener("click",()=>{u=(u+1)%UNITS.length;try{localStorage.setItem("sbUnits",u)}catch(e){}if(D)render();$("msg").textContent="Units: "+hU()+" and "+wU()});
+const NAMES=["Metres and mph","Feet and mph","Metres and knots","Metres and km/h"];
+function opts(){$("opts").innerHTML=NAMES.map((n,i)=>`<button role="radio" aria-checked="${i===u}" data-i="${i}">${n}</button>`).join("");$("units").textContent=hU()+" · "+wU()}
+$("opts").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;u=+b.dataset.i;try{localStorage.setItem("sbUnits",u)}catch(x){}opts();if(D)render()});
+$("units").addEventListener("click",()=>{$("sheet").hidden=false;$("opts").querySelector("[aria-checked=true]").focus()});
+const close=()=>{$("sheet").hidden=true;$("units").focus()};
+$("done").addEventListener("click",close);
+$("sheet").addEventListener("click",e=>{if(e.target===$("sheet"))close()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("sheet").hidden)close()});
+opts();
 const ro=new ResizeObserver(()=>{if(D)drawTide()});ro.observe($("chart"));
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&(!D||Date.now()-D.at>30*60000))load()});
 setInterval(()=>{if(!document.hidden)load()},30*60000);
