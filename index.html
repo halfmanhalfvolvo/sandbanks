@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sandbanks">
+<meta name="theme-color" content="#0C1B2E">
+<title>Sandbanks surf</title>
+<meta name="claude:search" content="A surf and tide app for Sandbanks beach in Poole. It shows the swell height, period and direction, the wind speed, direction and gusts, today's and tomorrow's tide curve with high and low times, and an hourly forecast. Dark navy night-sea look with an aqua tide line, like a surf report.">
+<link id="icon" rel="apple-touch-icon" href="">
+<link id="fav" rel="icon" href="">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0C1B2E;--well:#10273A;--sea:#163846;--ink:#fff;--soft:#ffffffb3;--dim:#ffffff8c;--aqua:#4FE0D0;--line:#ffffff1f}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,.big{font-family:'Inter Tight',Inter,system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--aqua);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:0 max(20px,env(safe-area-inset-right)) 0 max(20px,env(safe-area-inset-left))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding-top:calc(env(safe-area-inset-top) + 18px)}
+.top{display:flex;align-items:center;gap:12px}
+.top h1{font-size:28px;line-height:1.1;margin:0;flex:1}
+.top small{display:block;font:500 14px Inter,sans-serif;color:var(--soft);margin-top:2px}
+.icon{width:44px;height:44px;border-radius:22px;border:1px solid #ffffff33;background:none;display:grid;place-items:center}
+.icon svg{width:20px;height:20px}
+.spin svg{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin:22px 0 6px}
+.lbl{font-size:15px;color:var(--soft)}
+.big{font-size:52px;font-weight:700;line-height:1.05;letter-spacing:-.01em}
+.big span{font-size:26px;font-weight:600;margin-left:4px}
+.sub{font-size:16px;color:var(--soft);display:flex;align-items:center;gap:6px}
+.arrow{width:18px;height:18px;flex:none;color:var(--aqua)}
+.msg{color:#ffb4a8;font-size:15px;min-height:0;margin:6px 0 0}
+</style>
+<header class="wrap">
+  <div class="top">
+    <h1>Sandbanks<small id="upd">Poole · loading…</small></h1>
+    <button class="icon" id="units" aria-label="Change units"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h11M4 17h7M18 4v6M15 7h6M14 17h7"/></svg></button>
+    <button class="icon" id="again" aria-label="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5"/></svg></button>
+  </div>
+  <div class="hero">
+    <div><div class="lbl">Swell now</div><div class="big" id="swH">–</div><div class="sub" id="swS">&nbsp;</div></div>
+    <div><div class="lbl">Wind now</div><div class="big" id="wiS">–</div><div class="sub" id="wiD">&nbsp;</div></div>
+  </div>
+  <p class="msg" id="msg"></p>
+</header>
+
+<style>
+.tide{margin-top:14px}
+.tabs{display:flex;gap:8px;margin:0 0 10px}
+.tabs button{height:36px;padding:0 16px;border-radius:18px;border:1px solid #ffffff33;background:none;font-weight:600;font-size:15px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+h2{font-size:20px;margin:0 0 10px;line-height:1.2}
+#chart{display:block;width:100%;height:190px}
+.times{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:8px;padding:12px 0 6px}
+.times div{font-size:14px;color:var(--soft);white-space:nowrap}
+@media(max-width:380px){.times div{font-size:13px}.times{gap:4px}}
+.times b{display:block;font-size:17px;color:var(--ink);font-weight:600}
+.times .next b{color:var(--aqua)}
+</style>
+<section class="tide">
+  <div class="wrap">
+    <h2 id="tideTitle">Tides</h2>
+    <div class="tabs"><button id="t0" aria-pressed="true">Today</button><button id="t1" aria-pressed="false">Tomorrow</button></div>
+  </div>
+  <svg id="chart" aria-label="Tide curve"></svg>
+  <div class="wrap"><div class="times" id="times"></div></div>
+</section>
+
+<style>
+.now{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:18px 0 26px}
+.now div{background:var(--well);border-radius:16px;padding:12px}
+.now small{display:block;font-size:13px;color:var(--soft)}
+.now b{display:block;font-size:20px;font-weight:600;font-family:'Inter Tight',sans-serif;line-height:1.3}
+.now i{font-style:normal;font-size:13px;color:var(--dim)}
+@media(max-width:420px){.now{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="wrap"><div class="now" id="now"></div></section>
+
+<style>
+.hours h2{margin-bottom:4px}
+.row{display:grid;grid-template-columns:50px minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.row .t{color:var(--dim);font-size:15px}
+.row .day{grid-column:1/-1;color:var(--aqua);font-weight:600;font-size:15px;padding-top:10px}
+.w{display:flex;align-items:center;gap:6px;font-weight:600;font-size:15px}
+.w em{display:block;white-space:nowrap;font-style:normal;font-weight:400;font-size:13px;color:var(--soft)}
+.s{font-size:15px}
+.bar{height:6px;border-radius:3px;background:#ffffff26;margin-top:5px;overflow:hidden}
+.bar span{display:block;height:100%;border-radius:3px;background:var(--aqua)}
+.head{display:grid;grid-template-columns:50px minmax(0,1fr) minmax(0,1fr);gap:10px;font-size:13px;color:var(--dim);padding-bottom:4px;border-bottom:1px solid var(--line)}
+footer{color:var(--dim);font-size:13px;padding:22px 0 calc(env(safe-area-inset-bottom) + 28px)}
+footer a{color:var(--soft)}
+</style>
+<section class="wrap hours">
+  <h2>Next 24 hours</h2>
+  <div class="head"><span>Time</span><span>Wind · gusts</span><span>Swell</span></div>
+  <div id="rows"></div>
+</section>
+<footer class="wrap">Forecast from <a href="https://open-meteo.com/">Open-Meteo</a> marine and weather models, updated every 30 minutes while open. Tides are modelled sea level against mean sea level, not official Admiralty predictions: check the official tables before relying on exact times.</footer>
+
+<script>
+{
+const MARINE="https://marine-api.open-meteo.com/v1/marine?latitude=50.68&longitude=-1.94&hourly=sea_level_height_msl,wave_height,swell_wave_height,swell_wave_period,swell_wave_direction,wind_wave_height&timezone=Europe%2FLondon&timeformat=unixtime&past_days=1&forecast_days=3&cell_selection=sea";
+const WIND="https://api.open-meteo.com/v1/forecast?latitude=50.68&longitude=-1.95&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m&timezone=Europe%2FLondon&timeformat=unixtime&past_days=1&forecast_days=3&wind_speed_unit=kmh";
+const TZ="Europe/London",H=3600000,$=id=>document.getElementById(id);
+const POINTS=["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];
+const dir=d=>d==null?"":POINTS[Math.round(d/22.5)%16];
+const UNITS=[["m","mph"],["ft","mph"],["m","knots"],["m","km/h"]];
+let u=0;try{u=+localStorage.getItem("sbUnits")||0}catch(e){}
+const hU=()=>UNITS[u][0],wU=()=>UNITS[u][1];
+const ht=m=>m==null?"–":(hU()==="ft"?m*3.28084:m).toFixed(1);
+const sp=k=>k==null?"–":String(Math.round(wU()==="mph"?k/1.609344:wU()==="knots"?k/1.852:k));
+const fmt=(o)=>new Intl.DateTimeFormat("en-GB",{timeZone:TZ,...o});
+const fT=fmt({hour:"2-digit",minute:"2-digit",hourCycle:"h23"}),fH=fmt({hour:"2-digit",hourCycle:"h23"}),fD=fmt({year:"numeric",month:"2-digit",day:"2-digit"}),fW=fmt({weekday:"long"});
+const dayKey=t=>fD.format(new Date(t));
+const clock=t=>fT.format(new Date(t));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const arrow=d=>d==null?"":`<svg class="arrow" viewBox="0 0 24 24" style="transform:rotate(${(d+180)%360}deg)" aria-hidden="true"><path d="M12 3l6 16-6-4-6 4z" fill="currentColor"/></svg>`;
+let D=null,day=0,busy=false;
+
+async function load(){
+  if(busy)return;busy=true;$("again").classList.add("spin");$("msg").textContent="";
+  try{
+    const [mr,wr]=await Promise.all([fetch(MARINE),fetch(WIND)]);
+    if(!mr.ok||!wr.ok)throw new Error("The forecast service answered "+(mr.ok?wr.status:mr.status));
+    const m=(await mr.json()).hourly||{},w=(await wr.json()).hourly||{};
+    const at=new Map((w.time||[]).map((s,j)=>[s,j])),n=v=>v==null||isNaN(+v)?null:+v;
+    const hours=(m.time||[]).map((s,i)=>{const j=at.get(s);return{t:s*1000,sea:n(m.sea_level_height_msl?.[i]),h:n(m.wave_height?.[i]),sh:n(m.swell_wave_height?.[i]),sp:n(m.swell_wave_period?.[i]),sd:n(m.swell_wave_direction?.[i]),wh:n(m.wind_wave_height?.[i]),
+      ws:j==null?null:n(w.wind_speed_10m?.[j]),wd:j==null?null:n(w.wind_direction_10m?.[j]),wg:j==null?null:n(w.wind_gusts_10m?.[j])}});
+    const sea=hours.filter(p=>p.sea!=null).map(p=>({t:p.t,h:p.sea}));
+    if(sea.length<3)throw new Error("No tide data came back");
+    const ext=[];
+    for(let i=1;i<sea.length-1;i++){
+      const a=sea[i-1].h,b=sea[i].h,c=sea[i+1].h,k=b>=a&&b>c?1:b<=a&&b<c?-1:0;if(!k)continue;
+      const den=a-2*b+c,off=den?Math.max(-.5,Math.min(.5,.5*(a-c)/den)):0,p={t:sea[i].t+off*H,h:b-.25*(a-c)*off,k};
+      const last=ext[ext.length-1];
+      if(last&&last.k===k){if(k*(p.h-last.h)>0)ext[ext.length-1]=p}else ext.push(p);
+    }
+    D={hours,sea,ext,at:Date.now()};
+    try{localStorage.setItem("sbData",JSON.stringify(D))}catch(e){}
+    render();
+  }catch(e){
+    $("msg").textContent=(D?"Couldn't refresh: ":"Couldn't load the forecast: ")+e.message+". Showing "+(D?"the last forecast.":"nothing yet.");
+    if(D)render();
+  }finally{busy=false;$("again").classList.remove("spin")}
+}
+
+function nowRow(){if(!D)return null;const now=Date.now();return D.hours.filter(p=>p.t<=now&&now-p.t<3*H).pop()||null}
+function level(t){const s=D.sea,i=s.findIndex(p=>p.t>=t);if(i<0)return s[s.length-1].h;if(i===0)return s[0].h;const a=s[i-1],b=s[i];return a.h+(b.h-a.h)*(t-a.t)/(b.t-a.t)}
+function dayStart(offset){const now=Date.now();let t=Math.floor(now/H)*H;const k=dayKey(now);while(dayKey(t-H)===k)t-=H;for(let i=0;i<offset;i++){const kk=dayKey(t);while(dayKey(t)===kk)t+=H}return t}
+
+function render(){
+  const p=nowRow(),now=Date.now();
+  $("upd").textContent="Poole · updated "+clock(D.at);
+  $("swH").innerHTML=p&&p.sh!=null?esc(ht(p.sh))+`<span>${hU()}</span>`:"–";
+  $("swS").innerHTML=p&&p.sh!=null?arrow(p.sd)+esc((p.sp!=null?Math.round(p.sp)+"s from ":"From ")+dir(p.sd)):"&nbsp;";
+  $("wiS").innerHTML=p&&p.ws!=null?esc(sp(p.ws))+`<span>${wU()}</span>`:"–";
+  $("wiD").innerHTML=p&&p.ws!=null?arrow(p.wd)+esc(dir(p.wd)+(p.wg!=null?", gusts "+sp(p.wg):"")):"&nbsp;";
+  const cards=p?[["Waves",ht(p.h)+" "+hU(),"swell and chop"],["Swell",ht(p.sh)+" "+hU(),(p.sp!=null?Math.round(p.sp)+"s ":"")+dir(p.sd)],["Chop",ht(p.wh)+" "+hU(),"wind waves"],["Gusts",sp(p.wg)+" "+wU(),"wind "+sp(p.ws)]]:[];
+  $("now").innerHTML=cards.map(([a,b,c])=>`<div><small>${esc(a)}</small><b>${esc(b)}</b><i>${esc(c)}</i></div>`).join("");
+  drawTide();
+  const start=Math.floor(now/H)*H,list=D.hours.filter(r=>r.t>=start&&r.t<start+24*H),max=Math.max(1,...list.map(r=>r.sh||0));
+  let lastDay=dayKey(now);
+  $("rows").innerHTML=list.map(r=>{const k=dayKey(r.t),head=k!==lastDay?`<div class="row"><span class="day">${esc(fW.format(new Date(r.t)))}</span></div>`:"";lastDay=k;
+    return head+`<div class="row"><span class="t">${r.t<=now?"Now":esc(fH.format(new Date(r.t))+":00")}</span><span class="w">${arrow(r.wd)}<span>${esc(sp(r.ws)+" "+wU())}<em>${esc(dir(r.wd))} · gusts ${esc(sp(r.wg))}</em></span></span><span class="s">${esc(ht(r.sh)+" "+hU())} · ${esc(r.sp!=null?Math.round(r.sp)+"s":"–")} ${esc(dir(r.sd))}<div class="bar"><span style="width:${Math.round(100*(r.sh||0)/max)}%"></span></div></span></div>`}).join("");
+}
+
+function drawTide(){
+  const svg=$("chart"),W=svg.clientWidth||360,Ht=190,now=Date.now();
+  const s=dayStart(day),e=dayStart(day+1),N=96,vals=[];
+  for(let i=0;i<=N;i++)vals.push(level(s+i*(e-s)/N));
+  const lo=Math.min(...vals),hi=Math.max(...vals),rng=Math.max(.5,hi-lo),top=40,bot=Ht-58;
+  const x=t=>(t-s)/(e-s)*W,y=v=>top+(1-(v-lo)/rng)*(bot-top);
+  const pts=vals.map((v,i)=>`${(i/N*W).toFixed(1)},${y(v).toFixed(1)}`).join(" L");
+  const ext=D.ext.filter(p=>p.t>=s&&p.t<e),next=D.ext.find(p=>p.t>now);
+  const marks=ext.map(p=>{const X=x(p.t),Y=y(p.h),anchor=X<40?"start":X>W-40?"end":"middle",ty=p.k>0?Y-12:Y+20;
+    return `<circle cx="${X}" cy="${Y}" r="3.5" fill="#fff" opacity=".7"/><text x="${X}" y="${ty}" text-anchor="${anchor}" font-size="13" fill="${p===next?"#4FE0D0":"#ffffffcc"}" font-weight="600">${esc(clock(p.t))}</text>`}).join("");
+  const ticks=[6,12,18].map(h=>{const X=x(s+h*H);return `<line x1="${X}" x2="${X}" y1="${Ht-26}" y2="${Ht-20}" stroke="#ffffff55"/><text x="${X}" y="${Ht-6}" text-anchor="middle" font-size="12" fill="#ffffff8c">${String(h).padStart(2,"0")}:00</text>`}).join("");
+  const dot=day===0?`<circle cx="${x(now)}" cy="${y(level(now))}" r="7" fill="#fff"/>`:"";
+  svg.setAttribute("viewBox",`0 0 ${W} ${Ht}`);
+  svg.innerHTML=`<path d="M0,${Ht-26} L${pts} L${W},${Ht-26} Z" fill="#163846"/><path d="M${pts}" fill="none" stroke="#4FE0D0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>${marks}${dot}${ticks}`;
+  $("tideTitle").textContent=day===0?"Tides today":"Tides tomorrow";
+  $("times").innerHTML=ext.length?ext.map(p=>`<div class="${p===next?"next":""}"><b>${esc(clock(p.t))}</b>${p.k>0?"High":"Low"} ${esc(ht(p.h).replace("-","−"))} ${hU()}</div>`).join(""):`<div>No turning points in the forecast for this day yet.</div>`;
+}
+
+function pick(d){day=d;$("t0").setAttribute("aria-pressed",d===0);$("t1").setAttribute("aria-pressed",d===1);if(D)drawTide()}
+$("t0").addEventListener("click",()=>pick(0));
+$("t1").addEventListener("click",()=>pick(1));
+$("again").addEventListener("click",load);
+$("units").addEventListener("click",()=>{u=(u+1)%UNITS.length;try{localStorage.setItem("sbUnits",u)}catch(e){}if(D)render();$("msg").textContent="Units: "+hU()+" and "+wU()});
+const ro=new ResizeObserver(()=>{if(D)drawTide()});ro.observe($("chart"));
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&(!D||Date.now()-D.at>30*60000))load()});
+setInterval(()=>{if(!document.hidden)load()},30*60000);
+setInterval(()=>{if(D&&!document.hidden)render()},60000);
+
+// Home Screen icon: a tide line on navy.
+try{const c=document.createElement("canvas");c.width=c.height=180;const g=c.getContext("2d");g.fillStyle="#0C1B2E";g.fillRect(0,0,180,180);
+  g.beginPath();g.moveTo(0,180);for(let i=0;i<=180;i++)g.lineTo(i,105-24*Math.sin(i/180*Math.PI*2.2+.6));g.lineTo(180,180);g.closePath();g.fillStyle="#163846";g.fill();
+  g.beginPath();for(let i=0;i<=180;i++)g.lineTo(i,105-24*Math.sin(i/180*Math.PI*2.2+.6));g.strokeStyle="#4FE0D0";g.lineWidth=8;g.lineCap="round";g.stroke();
+  g.beginPath();g.arc(70,105-24*Math.sin(70/180*Math.PI*2.2+.6),12,0,7);g.fillStyle="#fff";g.fill();
+  const url=c.toDataURL();$("icon").href=url;$("fav").href=url}catch(e){}
+
+try{const old=JSON.parse(localStorage.getItem("sbData"));if(old&&old.hours)D=old,render()}catch(e){}
+load();
+}
+</script>
+</body>
+</html>
