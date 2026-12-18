@@ -30,7 +30,8 @@ button:focus-visible{outline:2px solid var(--aqua);outline-offset:2px}
 <body>
 
 <style>
-header{padding-top:calc(env(safe-area-inset-top) + 18px)}
+.topbar{position:sticky;top:0;z-index:5;background:var(--bg);padding-top:calc(max(env(safe-area-inset-top),20px) + 8px);padding-bottom:10px;border-bottom:1px solid var(--line)}
+html,body{overscroll-behavior-y:none}
 .top{display:flex;align-items:center;gap:12px}
 .top h1{font-size:28px;line-height:1.1;margin:0;flex:1}
 .top small{display:block;font:500 14px Inter,sans-serif;color:var(--soft);margin-top:2px}
@@ -49,7 +50,7 @@ button{touch-action:manipulation}
 .opts button[aria-checked=true]::after{content:"✓"}
 #done{width:100%;height:48px;border-radius:24px;border:0;background:var(--ink);color:var(--bg);font-weight:600;font-size:16px}
 .spin svg{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
-.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin:22px 0 6px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin:16px 0 6px}
 .lbl{font-size:15px;color:var(--soft)}
 .big{font-size:52px;font-weight:700;line-height:1.05;letter-spacing:-.01em}
 .big span{font-size:26px;font-weight:600;margin-left:4px}
@@ -57,12 +58,12 @@ button{touch-action:manipulation}
 .arrow{width:18px;height:18px;flex:none;color:var(--aqua)}
 .msg{color:#ffb4a8;font-size:15px;min-height:0;margin:6px 0 0}
 </style>
-<header class="wrap">
-  <div class="top">
+<div class="topbar"><div class="wrap top">
     <h1>Sandbanks<small id="upd">Poole · loading…</small></h1>
     <button class="pill" id="units" aria-haspopup="dialog" aria-label="Units">m · mph</button>
     <button class="icon" id="again" aria-label="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5"/></svg></button>
-  </div>
+  </div></div>
+<header class="wrap">
   <div class="hero">
     <div><div class="lbl">Swell now</div><div class="big" id="swH">–</div><div class="sub" id="swS">&nbsp;</div></div>
     <div><div class="lbl">Wind now</div><div class="big" id="wiS">–</div><div class="sub" id="wiD">&nbsp;</div></div>
